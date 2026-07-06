@@ -42,7 +42,7 @@
 
   "setup": {
     "label": "Automatización<br/>de operaciones",
-    "amount": "USD 4,500",
+    "amount": "USD 5,200",
     "payment_terms": "Pago Único",
     "includes_scope": [
       "Integración con el PMS / canales actuales",
@@ -71,7 +71,7 @@
   },
 
   "payment": {
-    "total": "USD 4,500",
+    "total": "USD 5,200",
     "deposit": "50%",
     "remaining": "50%",
     "vat": "No incluido",
@@ -80,9 +80,9 @@
 
   "commercial": {
     "lines": [
-      { "label": "Automatización de Operaciones — Implementación", "price": "USD 4,500" }
+      { "label": "Automatización de Operaciones — Implementación", "price": "USD 5,200" }
     ],
-    "total": "USD 4,500",
+    "total": "USD 5,200",
     "to_start": "USD 2,250",
     "vat": "No incluido"
   },
