@@ -1,0 +1,5 @@
+# Normalize line endings — the CI workflow + vendored renderer run on a runner;
+# committing LF avoids CRLF surprises in the bash step and the Python script.
+* text=auto eol=lf
+*.png binary
+*.pdf binary

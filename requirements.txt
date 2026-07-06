@@ -1,0 +1,4 @@
+# Renderer dependency for the overflow page-count check (scripts/build_proposal.py).
+# Everything else the renderer uses is Python stdlib; PDF generation is Microsoft
+# Edge headless, which is preinstalled on GitHub's windows-latest runners.
+PyMuPDF>=1.24

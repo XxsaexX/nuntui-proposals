@@ -1,0 +1,151 @@
+name: render-preview
+
+# Renders every changed proposal on a PR — both the version on the base branch
+# ("base") and the version on the PR ("head") — uploads both as artifacts, and
+# posts/updates a single PR comment with the preview links and the live approval
+# tally. The job name `render-preview` is the required status check referenced by
+# the proposals-3-approval ruleset, so a failed render blocks merge.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "proposals/**/*.json"
+
+permissions:
+  contents: read
+  pull-requests: write   # post the preview comment
+  actions: read
+
+jobs:
+  render-preview:
+    runs-on: windows-latest   # Edge headless (msedge.exe) is preinstalled here
+    steps:
+      - name: Checkout (full history for base/head diff)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install renderer dependencies
+        run: pip install -r requirements.txt
+
+      - name: Render base + head of each changed proposal
+        id: render
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          changed=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- 'proposals/**/*.json' || true)
+          if [ -z "$changed" ]; then
+            echo "No changed proposal JSON files." | tee dist/summary.md
+            echo "rendered=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          summary="dist/summary.md"
+          : > "$summary"
+          count=0
+          fail=0
+          while IFS= read -r path; do
+            [ -z "$path" ] && continue
+            name=$(basename "$path" .json)
+            echo "::group::Rendering $path"
+
+            # HEAD (this revision) — always exists on the PR
+            git show "$HEAD_SHA:$path" > "head.json"
+            if PYTHONUTF8=1 python scripts/build_proposal.py "head.json" --out "dist/head"; then
+              head_ok="✅"
+            else
+              head_ok="❌"; fail=1
+            fi
+
+            # BASE (current main) — may not exist if this is a brand-new proposal
+            if git cat-file -e "$BASE_SHA:$path" 2>/dev/null; then
+              git show "$BASE_SHA:$path" > "base.json"
+              if PYTHONUTF8=1 python scripts/build_proposal.py "base.json" --out "dist/base"; then
+                base_note="vs. \`base\` ✅"
+              else
+                base_note="vs. \`base\` ❌ (render failed)"; fail=1
+              fi
+            else
+              base_note="🆕 new proposal (no base to compare)"
+            fi
+
+            echo "- **$name** — head $head_ok · $base_note" >> "$summary"
+            count=$((count+1))
+            echo "::endgroup::"
+          done <<< "$changed"
+
+          echo "rendered=$count" >> "$GITHUB_OUTPUT"
+          if [ "$fail" -ne 0 ]; then
+            echo "One or more renders failed — see logs above. Raw JSON is the fallback."
+            exit 1
+          fi
+
+      - name: Upload rendered previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: proposal-previews
+          path: dist/
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Post / update PR preview comment
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const {owner, repo} = context.repo;
+            const pr = context.payload.pull_request.number;
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+
+            // Render summary written by the previous step (may be absent on early failure)
+            let summary = '_No render summary produced._';
+            try { summary = fs.readFileSync('dist/summary.md', 'utf8').trim() || summary; } catch (e) {}
+
+            // Live approval tally — latest review state per user
+            const reviews = await github.paginate(github.rest.pulls.listReviews, {owner, repo, pull_number: pr, per_page: 100});
+            const latest = new Map();
+            for (const r of reviews) {
+              if (!r.user) continue;
+              if (['APPROVED','CHANGES_REQUESTED','DISMISSED'].includes(r.state)) latest.set(r.user.login, r.state);
+            }
+            const approvers = [...latest.entries()].filter(([,s]) => s === 'APPROVED').map(([u]) => u);
+            const REQUIRED = 3;
+            const n = approvers.length;
+            const gate = n >= REQUIRED ? '✅ **Ready** — all approvals in' : `🔒 **Locked** — ${n}/${REQUIRED} approvals`;
+            const who = approvers.length ? approvers.map(a => `@${a} ✅`).join(' · ') : '_no approvals yet_';
+            const changesReq = [...latest.entries()].filter(([,s]) => s === 'CHANGES_REQUESTED').map(([u]) => `@${u} ✋`);
+
+            const marker = '<!-- nuntui-proposal-preview -->';
+            const body = [
+              marker,
+              `### 📄 Proposal preview — ${gate}`,
+              ``,
+              `**Approvals:** ${n}/${REQUIRED} · ${who}${changesReq.length ? ' · ' + changesReq.join(' · ') : ''}`,
+              ``,
+              `**Rendered documents** ([download from the run ↗](${runUrl}) → artifact \`proposal-previews\`):`,
+              summary,
+              ``,
+              `> Open both \`base/…\` and \`head/…\` HTML/PDF to compare the current \`main\` version against this revision — that's the review, not the raw JSON diff.`,
+              `>`,
+              `> _Tally refreshes on each push. Because stale approvals are dismissed on any new commit, a push resets this to 0/3 — re-approve after pushes. For the always-current count, see the PR's Reviewers panel._`,
+            ].join('\n');
+
+            const comments = await github.paginate(github.rest.issues.listComments, {owner, repo, issue_number: pr, per_page: 100});
+            const existing = comments.find(c => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({owner, repo, comment_id: existing.id, body});
+            } else {
+              await github.rest.issues.createComment({owner, repo, issue_number: pr, body});
+            }

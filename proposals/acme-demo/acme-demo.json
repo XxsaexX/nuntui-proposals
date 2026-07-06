@@ -1,0 +1,96 @@
+{
+  "output": {
+    "dir": "./_render",
+    "basename": "Nuntui-Propuesta-AcmeDemo"
+  },
+
+  "cover": {
+    "brand": "NUNTUI",
+    "client_label": "ACME DEMO CO",
+    "project_name": "ACME DEMO<br/>CO",
+    "title": "PROPUESTA"
+  },
+
+  "pages": [
+    "client_overview",
+    "setup",
+    "maintenance_payment_commercial",
+    "clauses"
+  ],
+
+  "client": {
+    "company_name": "Acme Demo Co (FICTICIO — fixture de prueba)",
+    "primary_contact": "Nombre Apellido",
+    "email": "demo@example.com",
+    "phone": "+000 000 000 000",
+    "address": "Calle Ejemplo 123, Ciudad",
+    "country": "—"
+  },
+
+  "project": {
+    "name": "Acme Demo — Automatización de Operaciones",
+    "type": "Sistema de IA / Automatización / Híbrido",
+    "scope": "Fixture de prueba para el flujo de revisión de propuestas. Implementación de un sistema de automatización de extremo a extremo para reservas y comunicación con clientes.",
+    "operational_goal": "Validar el gate de aprobación de GitHub y el render de previsualización en CI. (Este documento no es una propuesta real.)",
+    "primary_channels": [
+      "Sitio Web",
+      "Panel Interno",
+      "WhatsApp"
+    ],
+    "target_audience": "Equipo interno de Nuntui (prueba del workflow)."
+  },
+
+  "setup": {
+    "label": "Automatización<br/>de operaciones",
+    "amount": "USD 4,500",
+    "payment_terms": "Pago Único",
+    "includes_scope": [
+      "Integración con el PMS / canales actuales",
+      "Plantillas de mensajería automática (check-in / check-out / incidencias)",
+      "Panel de métricas operativas con actualización diaria",
+      "Setup inicial y estructura escalable"
+    ],
+    "optional_components": [
+      { "name": "Integración WhatsApp", "price": "USD 450" },
+      { "name": "Dashboard avanzado de métricas", "price": "USD 600" },
+      { "name": "Mantenimiento mensual", "price": "USD 350 / mes" }
+    ],
+    "result": "Un sistema operativo que reduce el trabajo manual del equipo y unifica los canales en una sola plataforma."
+  },
+
+  "images_production": null,
+
+  "maintenance": {
+    "plan": "Opcional",
+    "cost": "USD 350 / mes",
+    "includes": [
+      "soporte técnico básico",
+      "actualizaciones menores",
+      "monitoreo básico del sistema"
+    ]
+  },
+
+  "payment": {
+    "total": "USD 4,500",
+    "deposit": "50%",
+    "remaining": "50%",
+    "vat": "No incluido",
+    "method": "Transferencia bancaria"
+  },
+
+  "commercial": {
+    "lines": [
+      { "label": "Automatización de Operaciones — Implementación", "price": "USD 4,500" }
+    ],
+    "total": "USD 4,500",
+    "to_start": "USD 2,250",
+    "vat": "No incluido"
+  },
+
+  "change_request": {
+    "engagement_note": "Ejemplos: activar la integración WhatsApp, escalar al dashboard avanzado de métricas, o agregar el módulo de mantenimiento mensual."
+  },
+
+  "liability": {},
+  "confidentiality": {}
+}

@@ -1,0 +1,11 @@
+# Required reviewers for every proposal.
+#
+# Combined with the "proposals-3-approval" ruleset (require_code_owner_review +
+# required_approving_review_count = 3), GitHub will not allow a merge until all
+# three named approvers below have approved the PR. The PR author is always
+# excluded from approving their own PR.
+#
+# Replace the placeholders with the real GitHub usernames (P1, P2, P3) before
+# turning the ruleset on. Order does not matter; all three are required.
+
+/proposals/   @APPROVER-P1 @APPROVER-P2 @APPROVER-P3
